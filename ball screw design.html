@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>สื่อการเรียนรู้: การคำนวณบอลสกรู</title>
+  
+  <!-- โหลด React และ ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- โหลด Babel สำหรับแปลง JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- โหลดฟอนต์ Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #f8fafc; /* slate-50 */
+    }
+    
+    /* ซ่อน Scrollbar ของแท็บแต่ยังเลื่อนได้ */
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animation สำหรับการเปลี่ยนหน้า */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+    @keyframes pulse-border {
+      0%, 100% { border-color: #fca5a5; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { border-color: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1); }
+    }
+    .animate-alert {
+      animation: pulse-border 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- ไอคอน SVG (แทนที่ lucide-react) ---
+    const BookOpen = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+    const CalculatorIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>;
+    const Settings = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>;
+    const Info = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>;
+    const Activity = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.48 12H2"/></svg>;
+    const ShieldAlert = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2-1 4-2 7-2 3 0 5 1 7 2a1 1 0 0 1 1 1v7z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>;
+    const ArrowRightCircle = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 16l4-4-4-4"/></svg>;
+    const CheckCircle = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+    const XCircle = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>;
+    const Lightbulb = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.9 1.2 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>;
+    const Wrench = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>;
+    const Wand2 = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg>;
+    const Scaling = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 3l-6 6"/><path d="M21 3v6"/><path d="M21 3h-6"/><path d="M14 10h-4v4h4v-4z"/><path d="M10 14H3v7h7v-7z"/></svg>;
+
+    // --- คอมโพเนนต์สำหรับวาดภาพจำลองการจับยึดเพลา (SVG Diagram) ---
+    const MountingDiagram = ({ type, length, isSafe, dr, deflection }) => {
+      // รองรับการแสดงผล 3 จุด (เช่น fixed-supported-fixed)
+      const parts = type.split('-');
+      const left = parts[0];
+      const right = parts[parts.length - 1];
+      const middle = parts.length === 3 ? parts[1] : null;
+
+      const renderSupport = (supportType, position) => {
+        const isLeft = position === 'left';
+        const isMiddle = position === 'middle';
+        // คำนวณตำแหน่ง X สำหรับจุดรองรับ
+        const xOffset = isLeft ? 20 : (isMiddle ? 135 : 250);
+
+        if (supportType === 'fixed') {
+          return (
+            <g transform={`translate(${xOffset}, 15)`}>
+              <rect x="0" y="0" width="30" height="50" fill="#1e40af" rx="4" />
+              <line x1="5" y1="5" x2="25" y2="20" stroke="#93c5fd" strokeWidth="2" />
+              <line x1="25" y1="5" x2="5" y2="20" stroke="#93c5fd" strokeWidth="2" />
+              <line x1="5" y1="30" x2="25" y2="45" stroke="#93c5fd" strokeWidth="2" />
+              <line x1="25" y1="30" x2="5" y2="45" stroke="#93c5fd" strokeWidth="2" />
+              <text x="15" y="65" fontSize="10" fill="#1e40af" textAnchor="middle" fontWeight="bold">FIXED</text>
+              <text x="15" y="77" fontSize="9" fill="#64748b" textAnchor="middle">(ยึดแน่น)</text>
+            </g>
+          );
+        }
+        if (supportType === 'supported') {
+          return (
+            <g transform={`translate(${xOffset + 5}, 20)`}>
+              <rect x="0" y="0" width="20" height="40" fill={isMiddle ? "#0ea5e9" : "#64748b"} rx="2" />
+              <line x1="4" y1="5" x2="16" y2="35" stroke="#e2e8f0" strokeWidth="2" />
+              <text x="10" y="60" fontSize="10" fill={isMiddle ? "#0284c7" : "#475569"} textAnchor="middle" fontWeight="bold">SUPPORT</text>
+              <text x="10" y="72" fontSize="9" fill="#94a3b8" textAnchor="middle">{isMiddle ? '(ประคองกลาง)' : '(ประคอง)'}</text>
+            </g>
+          );
+        }
+        if (supportType === 'free') {
+           return (
+             <g transform={`translate(${xOffset + 15}, 20)`}>
+               <text x="0" y="60" fontSize="10" fill="#94a3b8" textAnchor="middle" fontWeight="bold">FREE</text>
+               <text x="0" y="72" fontSize="9" fill="#cbd5e1" textAnchor="middle">(อิสระ)</text>
+             </g>
+           )
+        }
+        return null;
+      };
+
+      const shaftColor = isSafe ? "#cbd5e1" : "#fca5a5";
+      const shaftStroke = isSafe ? "#64748b" : "#ef4444";
+      
+      // คำนวณความโค้งจำลองสำหรับการแอ่นตัว (ยิ่งแอ่นมาก ยิ่งวาดให้โค้งมาก)
+      const visualBend = Math.min(deflection * 15, 30); // จำกัดความโค้งในภาพไม่ให้ทะลุกรอบ
+
+      return (
+        <div className={`bg-white border-2 rounded-xl p-4 flex flex-col items-center justify-center mt-3 relative overflow-hidden transition-all ${isSafe ? 'border-slate-100 hover:border-blue-100' : 'border-red-300 animate-alert'}`}>
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-50 to-white -z-10"></div>
+          <style>
+            {`
+              @keyframes moveThread {
+                0% { transform: translateX(0); }
+                100% { transform: translateX(12px); }
+              }
+              .animate-thread {
+                animation: moveThread 0.6s linear infinite;
+              }
+              .shaft-pulse {
+                animation: pulseShaft 2.5s ease-in-out infinite;
+              }
+              @keyframes pulseShaft {
+                0%, 100% { stroke: ${shaftStroke}; }
+                50% { stroke: ${isSafe ? '#3b82f6' : '#991b1b'}; }
+              }
+              .bend-pulse {
+                animation: pulseBend 2s ease-in-out infinite;
+              }
+              @keyframes pulseBend {
+                0%, 100% { opacity: 0.6; }
+                50% { opacity: 1; }
+              }
+            `}
+          </style>
+          <svg viewBox="0 0 300 140" className="w-full h-auto max-w-sm drop-shadow-sm">
+            <defs>
+              <clipPath id="shaftClip">
+                <rect x="35" y="30" width="230" height="20" rx="2" />
+              </clipPath>
+              <marker id="arrowStart" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto">
+                <polygon points="6,0 0,3 6,6" fill={isSafe ? "#94a3b8" : "#ef4444"} />
+              </marker>
+              <marker id="arrowEnd" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto">
+                <polygon points="0,0 6,3 0,6" fill={isSafe ? "#94a3b8" : "#ef4444"} />
+              </marker>
+            </defs>
+
+            {/* Center Line (เส้นผ่าศูนย์กลางอ้างอิง) */}
+            <line x1="10" y1="40" x2="290" y2="40" stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 4" />
+            
+            {/* Shaft Base (เปลี่ยนสีแดงถ้าอันตราย) */}
+            <rect x="35" y="30" width="230" height="20" fill={shaftColor} stroke={shaftStroke} strokeWidth="1.5" rx="2" className={isSafe ? "shaft-pulse" : ""} />
+            
+            {/* Animated Thread pattern */}
+            <g clipPath="url(#shaftClip)" className="animate-thread">
+              {[...Array(22)].map((_, i) => (
+                <line key={i} x1={20 + i * 12} y1={30} x2={30 + i * 12} y2={50} stroke={isSafe ? "#94a3b8" : "#f87171"} strokeWidth="1.5" />
+              ))}
+            </g>
+
+            {/* Text บนแกนเพลา (หลบจุดประคองกลางถ้ามี) */}
+            <rect x={middle ? 65 : 135} y="32" width="30" height="16" fill="#ffffff" fillOpacity="0.8" rx="2" />
+            <text x={middle ? 80 : 150} y="44" fontSize="10" fill="#1e293b" textAnchor="middle" fontWeight="bold">Ø{dr}</text>
+
+            {/* Supports */}
+            {renderSupport(left, 'left')}
+            {middle && renderSupport(middle, 'middle')}
+            {renderSupport(right, 'right')}
+
+            {/* เส้นจำลองการแอ่นตัว (Deflection Curve) */}
+            {visualBend > 0.5 && (
+              <g className="bend-pulse">
+                {middle ? (
+                  <>
+                    {/* วาดเส้นแอ่น 2 ช่วง */}
+                    <path d={`M 35 40 Q 92.5 ${40 + visualBend * 2} 150 40 M 150 40 Q 207.5 ${40 + visualBend * 2} 265 40`} fill="none" stroke="#f59e0b" strokeWidth="2" strokeDasharray="3 3" />
+                    <path d={`M 92.5 40 L 92.5 ${40 + visualBend}`} stroke="#f59e0b" strokeWidth="1.5" markerEnd="url(#arrowEnd)" />
+                    <rect x="62.5" y={42 + visualBend} width="60" height="16" fill="#fffbeb" stroke="#fcd34d" strokeWidth="1" rx="4" />
+                    <text x="92.5" y={54 + visualBend} fontSize="9" fill="#d97706" textAnchor="middle" fontWeight="bold">แอ่น {deflection} mm</text>
+                  </>
+                ) : (
+                  <>
+                    <path d={`M 35 40 Q 150 ${40 + visualBend * 2} 265 40`} fill="none" stroke="#f59e0b" strokeWidth="2" strokeDasharray="3 3" />
+                    <path d={`M 150 40 L 150 ${40 + visualBend}`} stroke="#f59e0b" strokeWidth="1.5" markerEnd="url(#arrowEnd)" />
+                    <rect x="120" y={42 + visualBend} width="60" height="16" fill="#fffbeb" stroke="#fcd34d" strokeWidth="1" rx="4" />
+                    <text x="150" y={54 + visualBend} fontSize="9" fill="#d97706" textAnchor="middle" fontWeight="bold">แอ่น {deflection} mm</text>
+                  </>
+                )}
+              </g>
+            )}
+
+            {/* Dimension Line for L */}
+            <g transform="translate(0, 115)">
+              <line x1="35" y1="-15" x2="35" y2="5" stroke={isSafe ? "#cbd5e1" : "#fca5a5"} strokeWidth="1" strokeDasharray="2 2" />
+              <line x1="265" y1="-15" x2="265" y2="5" stroke={isSafe ? "#cbd5e1" : "#fca5a5"} strokeWidth="1" strokeDasharray="2 2" />
+              <line x1="38" y1="0" x2="262" y2="0" stroke={isSafe ? "#94a3b8" : "#ef4444"} strokeWidth="1" markerStart="url(#arrowStart)" markerEnd="url(#arrowEnd)" />
+              <rect x="110" y="-10" width="80" height="20" fill="#ffffff" fillOpacity="0.85" rx="4" />
+              <text x="150" y="4" fontSize="11" fill={isSafe ? "#475569" : "#ef4444"} textAnchor="middle" fontWeight="bold">L = {length} mm</text>
+            </g>
+          </svg>
+        </div>
+      );
+    };
+
+    // --- แอปพลิเคชันหลัก ---
+    const App = () => {
+      const [activeTab, setActiveTab] = useState('calc');
+
+      const [params, setParams] = useState({
+        dr: '20', 
+        L: '1000', 
+        Ph: '5', 
+        F: '5000', 
+        efficiency: '0.9', 
+        mounting: 'fixed-supported-fixed' // ตั้งค่าเริ่มต้นเป็น 3 จุดตาม CNC
+      });
+
+      // ค่า Factor สำหรับการจับยึดแบบต่างๆ
+      // สำหรับ fixed-supported-fixed (3 จุด) สมมติฐานให้จุดประคองอยู่ตรงกลาง (ช่วงละ L/2) 
+      // ซึ่งจะทำให้รับแรงและลดการแกว่งได้ดีขึ้นประมาณ 4 เท่าเทียบกับ fixed-supported แบบช่วงเดียว
+      const mountingFactors = {
+        'fixed-free': { name: 'ยึดแน่น-อิสระ (Fixed-Free)', fc: 3.4, fb: 1.1 },
+        'supported-supported': { name: 'ประคอง-ประคอง (Supported-Supported)', fc: 9.7, fb: 4.4 },
+        'fixed-supported': { name: 'ยึดแน่น-ประคอง (Fixed-Supported)', fc: 15.1, fb: 8.9 },
+        'fixed-fixed': { name: 'ยึดแน่น-ยึดแน่น (Fixed-Fixed)', fc: 21.9, fb: 17.8 },
+        'fixed-supported-fixed': { name: 'ยึดแน่น-ประคองกลาง-ยึดแน่น (3 จุด)', fc: 60.4, fb: 35.6 }
+      };
+
+      const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setParams(prev => ({ ...prev, [name]: value }));
+      };
+
+      const getNum = (key) => parseFloat(params[key]) || 0;
+
+      // --- ฟังก์ชันการคำนวณ ---
+      const calculateCriticalSpeed = () => {
+        const dr = getNum('dr');
+        const L = getNum('L');
+        const mounting = params.mounting;
+        const { fc } = mountingFactors[mounting];
+        if (L === 0) return 0;
+        return (fc * (dr / Math.pow(L, 2)) * Math.pow(10, 7)).toFixed(2);
+      };
+
+      const calculateBucklingLoad = () => {
+        const dr = getNum('dr');
+        const L = getNum('L');
+        const mounting = params.mounting;
+        const { fb } = mountingFactors[mounting];
+        if (L === 0) return 0;
+        return (fb * (Math.pow(dr, 4) / Math.pow(L, 2)) * Math.pow(10, 4)).toFixed(2);
+      };
+
+      const calculateTorque = () => {
+        const F = getNum('F');
+        const Ph = getNum('Ph');
+        const efficiency = getNum('efficiency');
+        if (efficiency === 0) return 0;
+        return ((F * Ph) / (2 * Math.PI * efficiency * 1000)).toFixed(2);
+      };
+
+      // --- ฟังก์ชันคำนวณการแอ่นตัวจากน้ำหนักตัวเอง (Transverse Deflection) ---
+      const calculateDeflection = () => {
+        const dr = getNum('dr');
+        const L = getNum('L');
+        const mounting = params.mounting;
+        
+        if (dr === 0 || L === 0) return 0;
+
+        // w = น้ำหนักต่อมิลลิเมตร = พื้นที่หน้าตัด * ความหนาแน่นเหล็ก * g
+        // ความหนาแน่นเหล็กประมาณ 7.85e-6 kg/mm^3
+        const area = (Math.PI * Math.pow(dr, 2)) / 4;
+        const w = area * 7.85e-6 * 9.81; // N/mm
+        
+        const E = 206000; // Young's modulus สำหรับเหล็ก (MPa หรือ N/mm^2)
+        const I = (Math.PI * Math.pow(dr, 4)) / 64; // Area moment of inertia (mm^4)
+
+        // สัมประสิทธิ์ตามรูปแบบการจับยึด
+        let coef = 0;
+        switch (mounting) {
+          case 'fixed-free': coef = 1 / 8; break; // Cantilever
+          case 'supported-supported': coef = 5 / 384; break; // Simply supported
+          case 'fixed-supported': coef = 1 / 185; break; // Approximated
+          case 'fixed-fixed': coef = 1 / 384; break; // Built-in both ends
+          case 'fixed-supported-fixed': coef = 1 / 2960; break; // 3-Point support (very rigid)
+          default: coef = 5 / 384;
+        }
+
+        // y_max = (coef * w * L^4) / (E * I)
+        const deflection = (coef * w * Math.pow(L, 4)) / (E * I);
+        return deflection.toFixed(3);
+      };
+
+      // --- ฟังก์ชันคำนวณขนาดที่ปลอดภัย (Auto-Fix) ---
+      const calculateSafeDiameter = () => {
+        const F = getNum('F');
+        const L = getNum('L');
+        const mounting = params.mounting;
+        const { fb } = mountingFactors[mounting];
+        
+        if (F === 0 || L === 0) return 0;
+        
+        // จากสมการ F = fb * (dr^4 / L^2) * 10^4
+        // หาค่า dr = (F * L^2 / (fb * 10000)) ^ (1/4)
+        const minDrRequired = Math.pow((F * Math.pow(L, 2)) / (fb * 10000), 0.25);
+        
+        // กำหนดขนาดมาตรฐานบอลสกรู (Nominal Diameter อ้างอิงทั่วไป)
+        const standardSizes = [8, 10, 12, 14, 15, 16, 20, 25, 28, 32, 36, 40, 45, 50, 63, 80, 100];
+        
+        // หาขนาดมาตรฐานที่ใหญ่กว่าหรือเท่ากับค่าขั้นต่ำ
+        const safeSize = standardSizes.find(size => size >= minDrRequired);
+        
+        // ถ้าเกินตารางขนาด ให้ปัดขึ้นเป็นจำนวนเต็มคู่
+        if (!safeSize) {
+          return Math.ceil(minDrRequired / 2) * 2; 
+        }
+        return safeSize;
+      };
+
+      const handleAutoFix = () => {
+        const safeDr = calculateSafeDiameter();
+        setParams(prev => ({ ...prev, dr: safeDr.toString() }));
+      };
+
+      // จัดรูปแบบตัวเลขสวยๆ
+      const formatNum = (numStr) => Number(numStr).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+      
+      const bucklingLoad = calculateBucklingLoad();
+      const currentF = getNum('F');
+      const isSafe = parseFloat(bucklingLoad) > currentF;
+      const safeDrRecommendation = calculateSafeDiameter();
+      
+      const deflectionValue = calculateDeflection();
+      const maxAllowedDeflection = getNum('L') / 2000; // ค่ามาตรฐานยอมรับได้ประมาณ L/2000
+      const isDeflectionSafe = parseFloat(deflectionValue) <= maxAllowedDeflection;
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Header */}
+          <header className="bg-gradient-to-r from-blue-700 to-blue-900 text-white p-6 md:px-8 shadow-lg">
+            <div className="max-w-6xl mx-auto flex items-center gap-4">
+              <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-sm">
+                <Settings className="w-8 h-8 text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-bold tracking-tight">การคำนวณบอลสกรู</h1>
+                <p className="text-blue-100 text-sm md:text-base mt-1 opacity-90">สื่อการเรียนรู้วิชาวิศวกรรมเครื่องมือกล</p>
+              </div>
+            </div>
+          </header>
+
+          {/* Tabs Navigation */}
+          <div className="max-w-6xl mx-auto w-full mt-6 px-4 sm:px-6 md:px-8">
+            <div className="flex border-b border-slate-300 gap-2 hide-scrollbar overflow-x-auto">
+              <button
+                onClick={() => setActiveTab('theory')}
+                className={`flex-shrink-0 flex items-center gap-2 px-6 py-3 font-medium rounded-t-xl transition-all duration-200 ${
+                  activeTab === 'theory' 
+                    ? 'bg-white text-blue-700 border-t-2 border-blue-600 border-x border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' 
+                    : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700 border-t-2 border-transparent'
+                }`}
+              >
+                <BookOpen className="w-5 h-5" />
+                ทฤษฎีและสมการ
+              </button>
+              <button
+                onClick={() => setActiveTab('calc')}
+                className={`flex-shrink-0 flex items-center gap-2 px-6 py-3 font-medium rounded-t-xl transition-all duration-200 ${
+                  activeTab === 'calc' 
+                    ? 'bg-white text-blue-700 border-t-2 border-blue-600 border-x border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' 
+                    : 'text-slate-500 hover:bg-slate-200/50 hover:text-slate-700 border-t-2 border-transparent'
+                }`}
+              >
+                <CalculatorIcon className="w-5 h-5" />
+                โปรแกรมคำนวณ
+              </button>
+            </div>
+          </div>
+
+          {/* Main Content Area */}
+          <main className="flex-grow max-w-6xl mx-auto w-full p-4 sm:px-6 md:px-8 pb-12">
+            <div className="bg-white rounded-b-2xl rounded-tr-2xl shadow-sm border border-slate-200 p-5 sm:p-8 min-h-[500px]">
+              
+              {/* ==================== TAB: THEORY ==================== */}
+              {activeTab === 'theory' && (
+                <div className="space-y-8 animate-fade-in">
+                  
+                  <div className="bg-blue-50/80 border-l-4 border-blue-500 p-5 rounded-r-xl">
+                    <h2 className="text-lg font-bold text-blue-900 flex items-center gap-2">
+                      <Info className="w-6 h-6 text-blue-600" /> บทนำ
+                    </h2>
+                    <p className="text-slate-700 mt-2 text-sm sm:text-base leading-relaxed">
+                      บอลสกรู (Ball Screw) เป็นชิ้นส่วนสำคัญในเครื่องจักรกลซีเอ็นซี (CNC) ทำหน้าที่แปลงการเคลื่อนที่แบบหมุนจากมอเตอร์ 
+                      ให้เป็นการเคลื่อนที่เชิงเส้นตรง มีประสิทธิภาพสูงและลดความเสียดทานด้วยเม็ดลูกปืน การออกแบบเครื่องจักรที่ใช้บอลสกรู 
+                      จำเป็นต้องคำนึงถึงข้อจำกัดทางกายภาพ 3 ประการหลัก เพื่อป้องกันความเสียหายและรักษาความแม่นยำ
+                    </p>
+                  </div>
+
+                  {/* Topic 1: Critical Speed */}
+                  <div className="border border-slate-200 rounded-2xl p-5 sm:p-6 hover:shadow-md transition-shadow group">
+                    <div className="flex items-center gap-4 mb-4 border-b border-slate-100 pb-4">
+                      <div className="bg-red-50 p-3 rounded-xl text-red-500 group-hover:bg-red-500 group-hover:text-white transition-colors">
+                        <Activity className="w-7 h-7" />
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-800">1. Critical Speed <span className="block sm:inline text-base font-normal text-slate-500 sm:ml-2">(ความเร็ววิกฤต / การแกว่งตัว)</span></h3>
+                    </div>
+                    
+                    <div className="grid lg:grid-cols-2 gap-8">
+                      <div>
+                        <h4 className="font-semibold text-slate-700">นิยามและความสำคัญ</h4>
+                        <p className="text-slate-600 text-sm mt-2 leading-relaxed">
+                          คือความเร็วรอบหมุนที่ไปพ้องกับความถี่ธรรมชาติ (Natural Frequency) ของเพลาบอลสกรู ทำให้เกิดการสั่นพ้อง (Resonance) หรือแกว่งตัวอย่างรุนแรง (Whirling)
+                          <br/><br/>
+                          <span className="font-semibold text-slate-700">ความสำคัญ:</span> หากมอเตอร์หมุนเร็วถึงความเร็วนี้ จะทำให้เกิดการสั่นสะเทือนรุนแรง เสียงดัง ลูกปืนแตก หรือเพลาคดงอได้ จึงต้องออกแบบให้ความเร็วรอบทำงานจริง ต่ำกว่าความเร็ววิกฤตเสมอ (ปกติใช้ Safety factor ประมาณ 80%)
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 p-5 rounded-xl border border-slate-100">
+                        <h4 className="font-semibold text-slate-700 mb-3">สมการทางวิศวกรรม</h4>
+                        <div className="bg-white border shadow-sm border-slate-200 p-4 text-center rounded-lg text-lg font-mono text-blue-700 font-semibold tracking-wide">
+                          N<sub>c</sub> = f<sub>c</sub> × ( d<sub>r</sub> / L<sup>2</sup> ) × 10<sup>7</sup>
+                        </div>
+                        <ul className="text-sm text-slate-600 mt-4 space-y-2 font-mono">
+                          <li className="flex gap-2"><span className="text-blue-600 font-bold w-6">N<sub>c</sub></span> = ความเร็วรอบวิกฤตที่ยอมรับได้ (rpm)</li>
+                          <li className="flex gap-2"><span className="text-blue-600 font-bold w-6">f<sub>c</sub></span> = ตัวคูณค่าการจับยึด (Mounting factor)</li>
+                          <li className="flex gap-2"><span className="text-blue-600 font-bold w-6">d<sub>r</sub></span> = เส้นผ่านศูนย์กลางโคนเกลียว (Root dia.) (mm)</li>
+                          <li className="flex gap-2"><span className="text-blue-600 font-bold w-6">L</span> = ระยะห่างระหว่างจุดรองรับ (mm)</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Topic 2: Buckling Load */}
+                  <div className="border border-slate-200 rounded-2xl p-5 sm:p-6 hover:shadow-md transition-shadow group">
+                    <div className="flex items-center gap-4 mb-4 border-b border-slate-100 pb-4">
+                      <div className="bg-orange-50 p-3 rounded-xl text-orange-500 group-hover:bg-orange-500 group-hover:text-white transition-colors">
+                        <ShieldAlert className="w-7 h-7" />
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-800">2. Buckling Load <span className="block sm:inline text-base font-normal text-slate-500 sm:ml-2">(ภาระการโก่งตัวเดาะ)</span></h3>
+                    </div>
+                    
+                    <div className="grid lg:grid-cols-2 gap-8">
+                      <div>
+                        <h4 className="font-semibold text-slate-700">นิยามและความสำคัญ</h4>
+                        <p className="text-slate-600 text-sm mt-2 leading-relaxed">
+                          คือแรงกดตามแนวแกน (Axial Compressive Load) สูงสุดที่เพลาบอลสกรูสามารถรับได้ก่อนที่จะสูญเสียเสถียรภาพและเกิดการโก่งตัว (Buckling) โค้งงอเหมือนเสาที่ถูกกดทับ
+                          <br/><br/>
+                          <span className="font-semibold text-slate-700">ความสำคัญ:</span> ในเครื่องจักรที่มีแกนยาวมากๆ แรงตัดเฉือนหรือแรงป้อนจะกระทำในแนวแกน หากแรงนี้เกินพิกัด เพลาจะงอและเสียรูปถาวร จึงต้องคำนวณเผื่อความปลอดภัยเสมอ
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 p-5 rounded-xl border border-slate-100">
+                        <h4 className="font-semibold text-slate-700 mb-3">สมการทางวิศวกรรม</h4>
+                        <div className="bg-white border shadow-sm border-slate-200 p-4 text-center rounded-lg text-lg font-mono text-orange-600 font-semibold tracking-wide">
+                          P<sub>k</sub> = f<sub>b</sub> × ( d<sub>r</sub><sup>4</sup> / L<sup>2</sup> ) × 10<sup>4</sup>
+                        </div>
+                        <ul className="text-sm text-slate-600 mt-4 space-y-2 font-mono">
+                          <li className="flex gap-2"><span className="text-orange-500 font-bold w-6">P<sub>k</sub></span> = แรงกดตามแนวแกนที่ยอมรับได้ (N)</li>
+                          <li className="flex gap-2"><span className="text-orange-500 font-bold w-6">f<sub>b</sub></span> = ตัวคูณค่าการจับยึด (Mounting factor)</li>
+                          <li className="flex gap-2"><span className="text-orange-500 font-bold w-6">d<sub>r</sub></span> = เส้นผ่านศูนย์กลางโคนเกลียว (mm)</li>
+                          <li className="flex gap-2"><span className="text-orange-500 font-bold w-6">L</span> = ความยาวช่วงรับแรงกด (mm)</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Topic 3: Torque to Thrust */}
+                  <div className="border border-slate-200 rounded-2xl p-5 sm:p-6 hover:shadow-md transition-shadow group">
+                    <div className="flex items-center gap-4 mb-4 border-b border-slate-100 pb-4">
+                      <div className="bg-green-50 p-3 rounded-xl text-green-500 group-hover:bg-green-500 group-hover:text-white transition-colors">
+                        <ArrowRightCircle className="w-7 h-7" />
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-800">3. Torque to Thrust <span className="block sm:inline text-base font-normal text-slate-500 sm:ml-2">(การแปลงแรงบิดเป็นแรงผลัก)</span></h3>
+                    </div>
+                    
+                    <div className="grid lg:grid-cols-2 gap-8">
+                      <div>
+                        <h4 className="font-semibold text-slate-700">นิยามและความสำคัญ</h4>
+                        <p className="text-slate-600 text-sm mt-2 leading-relaxed">
+                          การคำนวณหา "แรงบิดของมอเตอร์ (Torque)" ที่ต้องใช้ เพื่อสร้าง "แรงผลักชิ้นงานในแนวแกน (Thrust Force)" ให้เพียงพอสำหรับเอาชนะแรงเสียดทานและแรงตัดเฉือน (Cutting Force)
+                          <br/><br/>
+                          <span className="font-semibold text-slate-700">ความสำคัญ:</span> ใช้สำหรับเลือกขนาดมอเตอร์ (Motor Sizing) ให้เหมาะสม หากมอเตอร์เล็กไปเครื่องจักรจะสะดุด หากใหญ่เกินไปก็จะสิ้นเปลืองพลังงาน
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 p-5 rounded-xl border border-slate-100">
+                        <h4 className="font-semibold text-slate-700 mb-3">สมการทางวิศวกรรม</h4>
+                        <div className="bg-white border shadow-sm border-slate-200 p-4 text-center rounded-lg text-lg font-mono text-green-600 font-semibold tracking-wide">
+                          T = ( F × P<sub>h</sub> ) / ( 2π × η × 1000 )
+                        </div>
+                        <ul className="text-sm text-slate-600 mt-4 space-y-2 font-mono">
+                          <li className="flex gap-2"><span className="text-green-600 font-bold w-6">T</span> = แรงบิดขับที่ต้องการ (Nm)</li>
+                          <li className="flex gap-2"><span className="text-green-600 font-bold w-6">F</span> = แรงผลักตามแนวแกน (Axial Force) (N)</li>
+                          <li className="flex gap-2"><span className="text-green-600 font-bold w-6">P<sub>h</sub></span> = ระยะพิตช์/ระยะลีด (Lead) (mm)</li>
+                          <li className="flex gap-2"><span className="text-green-600 font-bold w-6">η</span> = ประสิทธิภาพ (Efficiency) (0.85 - 0.95)</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              )}
+
+              {/* ==================== TAB: CALCULATOR ==================== */}
+              {activeTab === 'calc' && (
+                <div className="animate-fade-in">
+                  <div className="bg-blue-50/80 border border-blue-100 text-blue-800 px-5 py-4 rounded-xl mb-8 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div className="bg-blue-100 p-2 rounded-full self-start sm:self-auto">
+                      <CalculatorIcon className="w-6 h-6 text-blue-600" />
+                    </div>
+                    <p className="text-sm sm:text-base">ป้อนพารามิเตอร์ด้านล่าง ระบบจะคำนวณหา ความเร็ววิกฤต, แรงโก่งตัวเดาะ และแรงบิดขับให้แบบเรียลไทม์</p>
+                  </div>
+
+                  <div className="grid lg:grid-cols-12 gap-8 xl:gap-12">
+                    
+                    {/* ===== Input Panel ===== */}
+                    <div className="lg:col-span-7 space-y-8">
+                      {/* Section 1 */}
+                      <div>
+                        <h3 className="font-bold text-lg text-slate-800 border-b-2 border-slate-100 pb-2 mb-5 flex items-center gap-2">
+                          <span className="bg-slate-800 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+                          พารามิเตอร์ทางกายภาพ
+                        </h3>
+                        <div className="grid sm:grid-cols-2 gap-5">
+                          <div className="relative">
+                            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                              ขนาดโคนเกลียว (Root Dia, d<sub>r</sub>) <span className="text-slate-400 font-normal">[mm]</span>
+                            </label>
+                            <input 
+                              type="number" name="dr" value={params.dr} onChange={handleInputChange}
+                              className={`w-full px-4 py-2.5 bg-slate-50 border rounded-lg focus:outline-none focus:ring-2 focus:bg-white transition-all shadow-sm text-slate-700 font-medium ${isSafe ? 'border-slate-300 focus:ring-blue-500' : 'border-red-400 focus:ring-red-500 bg-red-50'}`}
+                              placeholder="เช่น 20"
+                            />
+                            {!isSafe && (
+                               <div className="absolute -top-2 -right-2 flex h-4 w-4">
+                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                  <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 border-2 border-white"></span>
+                               </div>
+                            )}
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                              ระยะจุดรองรับทั้งหมด (Total Length, L) <span className="text-slate-400 font-normal">[mm]</span>
+                            </label>
+                            <input 
+                              type="number" name="L" value={params.L} onChange={handleInputChange}
+                              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-sm text-slate-700 font-medium"
+                              placeholder="เช่น 1000"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                              ระยะลีด (Lead, P<sub>h</sub>) <span className="text-slate-400 font-normal">[mm]</span>
+                            </label>
+                            <input 
+                              type="number" name="Ph" value={params.Ph} onChange={handleInputChange}
+                              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-sm text-slate-700 font-medium"
+                              placeholder="เช่น 5"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Section 2 */}
+                      <div>
+                        <h3 className="font-bold text-lg text-slate-800 border-b-2 border-slate-100 pb-2 mb-5 flex items-center gap-2">
+                          <span className="bg-slate-800 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+                          สภาพแวดล้อมการทำงาน
+                        </h3>
+                        <div className="space-y-6">
+                          {/* Dropdown จับยึดเพลา + ภาพจำลอง */}
+                          <div className="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                            <label className="block text-sm font-medium text-slate-800 mb-2">
+                              รูปแบบการจับยึดเพลา (Mounting Method)
+                            </label>
+                            <select 
+                              name="mounting" value={params.mounting} onChange={handleInputChange}
+                              className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white font-medium text-slate-800 shadow-sm cursor-pointer"
+                            >
+                              <option value="fixed-free">ยึดแน่น - อิสระ (Fixed - Free)</option>
+                              <option value="supported-supported">ประคอง - ประคอง (Supported - Supported)</option>
+                              <option value="fixed-supported">ยึดแน่น - ประคอง (Fixed - Supported)</option>
+                              <option value="fixed-fixed">ยึดแน่น - ยึดแน่น (Fixed - Fixed)</option>
+                              <option value="fixed-supported-fixed">ยึดแน่น - ประคองกลาง - ยึดแน่น (3 จุดตาม CNC)</option>
+                            </select>
+                            
+                            {/* แสดงภาพจำลองแบบ Real-time ตามค่า Dropdown */}
+                            <MountingDiagram 
+                              type={params.mounting} 
+                              length={params.L} 
+                              isSafe={isSafe} 
+                              dr={params.dr} 
+                              deflection={deflectionValue} 
+                            />
+                          </div>
+
+                          <div className="grid sm:grid-cols-2 gap-5">
+                            <div>
+                              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                                แรงกระทำแนวแกน (Force, F) <span className="text-slate-400 font-normal">[N]</span>
+                              </label>
+                              <input 
+                                type="number" name="F" value={params.F} onChange={handleInputChange}
+                                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-sm text-slate-700 font-medium"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                                ประสิทธิภาพ (Efficiency, η) <span className="text-slate-400 font-normal">[0.1-1.0]</span>
+                              </label>
+                              <input 
+                                type="number" step="0.01" max="1" min="0.1" name="efficiency" value={params.efficiency} onChange={handleInputChange}
+                                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-sm text-slate-700 font-medium"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* ===== Output Panel ===== */}
+                    <div className="lg:col-span-5">
+                      <div className="sticky top-6 space-y-5 bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                        <h3 className="font-bold text-xl text-slate-800 mb-2 flex items-center gap-2">
+                          ผลลัพธ์การคำนวณ
+                        </h3>
+                        <p className="text-sm text-slate-500 mb-6 border-b border-slate-200 pb-4">ค่าต่างๆ จะถูกอัปเดตอัตโนมัติตามพารามิเตอร์ที่คุณระบุ</p>
+                        
+                        {/* Result 1: Critical Speed */}
+                        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow">
+                          <div className="absolute left-0 top-0 w-1.5 h-full bg-slate-300 group-hover:bg-slate-400 transition-colors"></div>
+                          <p className="text-sm font-bold text-slate-600 pl-2">1. ความเร็ววิกฤต (Critical Speed)</p>
+                          <div className="mt-3 flex items-baseline gap-2 pl-2">
+                            <span className="text-4xl sm:text-5xl font-extrabold text-slate-800 tracking-tight">{formatNum(calculateCriticalSpeed())}</span>
+                            <span className="text-sm sm:text-base font-medium text-slate-500">rpm</span>
+                          </div>
+                          <p className="text-xs text-slate-400 mt-2 pl-2">*มอเตอร์ห้ามหมุนเกินค่านี้</p>
+                        </div>
+
+                        {/* Result 2: Buckling Load */}
+                        <div className={`bg-white border-2 rounded-xl p-5 shadow-sm relative overflow-hidden transition-colors duration-300 ${isSafe ? 'border-green-100' : 'border-red-300 animate-alert'}`}>
+                          <div className={`absolute left-0 top-0 w-1.5 h-full transition-colors ${isSafe ? 'bg-green-400' : 'bg-red-500'}`}></div>
+                          <div className="pl-2">
+                            <p className={`text-sm font-bold ${isSafe ? 'text-green-600' : 'text-red-600'}`}>2. พิกัดแรงโก่งตัว (Buckling Load)</p>
+                            <div className="mt-3 flex items-baseline gap-2">
+                              <span className="text-4xl sm:text-5xl font-extrabold text-slate-800 tracking-tight">{formatNum(bucklingLoad)}</span>
+                              <span className="text-sm sm:text-base font-medium text-slate-500">N</span>
+                            </div>
+                            
+                            {/* Status Indicator */}
+                            <div className={`mt-4 p-3 rounded-lg flex items-start gap-2 text-sm font-medium border ${isSafe ? 'bg-green-50 border-green-100 text-green-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
+                              {isSafe ? <CheckCircle className="w-5 h-5 shrink-0" /> : <XCircle className="w-5 h-5 shrink-0" />}
+                              <div className="w-full">
+                                {isSafe ? 'ปลอดภัย (Safe)' : 'อันตราย (Danger)'}
+                                <div className="text-xs mt-0.5 opacity-80 font-normal">
+                                  แรงกระทำ {formatNum(currentF)} N {isSafe ? '<' : '>'} พิกัด {formatNum(bucklingLoad)} N
+                                </div>
+                                
+                                {/* Auto-fix Action Box (แสดงเฉพาะตอนที่มีอันตราย) */}
+                                {!isSafe && (
+                                  <div className="mt-3 bg-white border border-red-100 rounded-md p-3 shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
+                                    <div>
+                                      <p className="text-xs text-slate-600 mb-1">โคนเกลียวเล็กเกินไป เมื่อเทียบกับระยะ L</p>
+                                      <p className="text-sm font-bold text-slate-800">แนะนำขนาดขั้นต่ำ: <span className="text-blue-600 text-lg">{safeDrRecommendation}</span> mm</p>
+                                    </div>
+                                    <button 
+                                      onClick={handleAutoFix} 
+                                      className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold rounded-md hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md transform hover:scale-105 active:scale-95"
+                                    >
+                                      <Wand2 className="w-4 h-4" />
+                                      ปรับค่าอัตโนมัติ
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Result 3: Deflection */}
+                        <div className={`bg-white border-2 rounded-xl p-5 shadow-sm relative overflow-hidden transition-colors duration-300 ${isDeflectionSafe ? 'border-amber-100' : 'border-red-300'}`}>
+                          <div className={`absolute left-0 top-0 w-1.5 h-full transition-colors ${isDeflectionSafe ? 'bg-amber-400' : 'bg-red-500'}`}></div>
+                          <div className="pl-2">
+                            <div className="flex justify-between items-start">
+                               <p className={`text-sm font-bold ${isDeflectionSafe ? 'text-amber-600' : 'text-red-600'}`}>3. ระยะแอ่นตัวจากน้ำหนัก (Sagging)</p>
+                            </div>
+                            <div className="mt-3 flex items-baseline gap-2">
+                              <span className="text-4xl sm:text-5xl font-extrabold text-slate-800 tracking-tight">{formatNum(deflectionValue)}</span>
+                              <span className="text-sm sm:text-base font-medium text-slate-500">mm</span>
+                            </div>
+                            
+                            <div className={`mt-4 p-3 rounded-lg flex items-start gap-2 text-sm font-medium border ${isDeflectionSafe ? 'bg-amber-50 border-amber-100 text-amber-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
+                              <Scaling className="w-5 h-5 shrink-0" />
+                              <div className="w-full">
+                                {isDeflectionSafe ? 'อยู่ในเกณฑ์ที่รับได้' : 'แอ่นตัวมากเกินไป (กระทบความแม่นยำ)'}
+                                <div className="text-xs mt-0.5 opacity-80 font-normal">
+                                  ค่าแนะนำไม่ควรเกิน L/2000 = {formatNum(maxAllowedDeflection)} mm
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Result 4: Torque */}
+                        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow">
+                          <div className="absolute left-0 top-0 w-1.5 h-full bg-slate-300 group-hover:bg-slate-400 transition-colors"></div>
+                          <p className="text-sm font-bold text-slate-600 pl-2">4. แรงบิดขับ (Required Torque)</p>
+                          <div className="mt-3 flex items-baseline gap-2 pl-2">
+                            <span className="text-4xl sm:text-5xl font-extrabold text-slate-800 tracking-tight">{formatNum(calculateTorque())}</span>
+                            <span className="text-sm sm:text-base font-medium text-slate-500">Nm</span>
+                          </div>
+                          <p className="text-xs text-slate-400 mt-2 pl-2">*สเปคแรงบิดขั้นต่ำของมอเตอร์</p>
+                        </div>
+
+                        {/* --- บทวิเคราะห์และคำแนะนำ --- */}
+                        <div className="mt-8 bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-2xl p-5 shadow-sm">
+                          <h4 className="text-indigo-800 font-bold flex items-center gap-2 mb-4">
+                            <Lightbulb className="w-5 h-5 text-indigo-600" />
+                            บทวิเคราะห์และคำแนะนำทางวิศวกรรม
+                          </h4>
+                          <div className="space-y-3 text-sm">
+                            {/* คำแนะนำ: ความเร็ว */}
+                            <div className="flex gap-3 items-start bg-white/60 p-3 rounded-lg border border-white">
+                              <Activity className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                              <div>
+                                <strong className="text-slate-700 block mb-1">การตั้งค่าความเร็วรอบมอเตอร์:</strong>
+                                <span className="text-slate-600">เพื่อความปลอดภัยจาก Resonance ควรตั้งขีดจำกัดความเร็วรอบสูงสุด (Max Speed) ใน Controller ไม่เกิน <strong>{(parseFloat(calculateCriticalSpeed()) * 0.8).toLocaleString('th-TH', { maximumFractionDigits: 0 })} rpm</strong> (เผื่อ Safety Factor 20%)</span>
+                              </div>
+                            </div>
+
+                            {/* คำแนะนำ: การโก่งตัว */}
+                            <div className="flex gap-3 items-start bg-white/60 p-3 rounded-lg border border-white">
+                              <ShieldAlert className={`w-5 h-5 shrink-0 mt-0.5 ${isSafe ? 'text-green-500' : 'text-red-500'}`} />
+                              <div>
+                                <strong className="text-slate-700 block mb-1">สถานะภาระการโก่งตัวเดาะ:</strong>
+                                {isSafe ? (
+                                  <span className="text-slate-600">ระบบมีความปลอดภัย เพลาสามารถรับแรง {formatNum(currentF)} N ได้โดยไม่โก่งงอ มีอัตราส่วนความปลอดภัย (Safety Factor) อยู่ที่ประมาณ <strong>{(parseFloat(bucklingLoad) / currentF).toFixed(1)} เท่า</strong></span>
+                                ) : (
+                                  <span className="text-red-600 font-medium">คำเตือน! มีโอกาสสูงที่เพลาจะโก่งตัวเดาะ <br className="hidden sm:block"/>
+                                  <span className="inline-flex items-center gap-1 mt-1.5 text-xs bg-red-100 px-2 py-1 rounded-md text-red-700"><Wrench className="w-3.5 h-3.5"/> คำแนะนำ: กรุณากดปุ่ม <b>"ปรับค่าอัตโนมัติ"</b> หรือเปลี่ยนการจับยึดเป็นแบบ 3 จุดแทน</span></span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* คำแนะนำ: ระยะแอ่นตัว */}
+                            <div className="flex gap-3 items-start bg-white/60 p-3 rounded-lg border border-white">
+                              <Scaling className={`w-5 h-5 shrink-0 mt-0.5 ${isDeflectionSafe ? 'text-amber-500' : 'text-red-500'}`} />
+                              <div>
+                                <strong className="text-slate-700 block mb-1">ผลกระทบจากระยะแอ่นตัว (Sagging):</strong>
+                                <span className="text-slate-600">
+                                  {isDeflectionSafe 
+                                    ? "การแอ่นตัวจากน้ำหนักอยู่ในเกณฑ์มาตรฐาน ไม่ส่งผลกระทบร้ายแรงต่อการสึกหรอของลูกปืนและความแม่นยำในการเคลื่อนที่" 
+                                    : "การแอ่นตัวสูงเกินมาตรฐาน! จะทำให้เกิดความคลาดเคลื่อนในการเคลื่อนที่ (Positioning Error) และทำให้ลูกปืนบอลสกรูสึกหรอเร็ว ควรเพิ่มขนาดโคนเกลียว หรือเปลี่ยนจุดจับยึดแบบมีตัวประคองกลางเพิ่ม"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* คำแนะนำ: มอเตอร์ */}
+                            <div className="flex gap-3 items-start bg-white/60 p-3 rounded-lg border border-white">
+                              <Settings className="w-5 h-5 text-purple-500 shrink-0 mt-0.5" />
+                              <div>
+                                <strong className="text-slate-700 block mb-1">การเลือกขนาดมอเตอร์ (Motor Sizing):</strong>
+                                <span className="text-slate-600">สเปคมอเตอร์ควรมีพิกัดแรงบิด (Rated Torque) อย่างน้อย <strong>{(parseFloat(calculateTorque()) * 1.5).toLocaleString('th-TH', { maximumFractionDigits: 2 })} Nm</strong> ขึ้นไป เพื่อให้ครอบคลุมช่วงเร่งความเร็ว (Acceleration) และแรงเสียดทานแฝงในระบบ</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              )}
+
+            </div>
+          </main>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
